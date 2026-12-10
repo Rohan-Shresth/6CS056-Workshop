@@ -33,10 +33,13 @@ class StudentCourseCrudTest extends TestCase
         $student = Student::firstOrFail();
         $this->assertDatabaseHas('students', ['email' => 'avery@example.com']);
         $this->get('/students')
-            ->assertSee('Avery Student')
-            ->assertSee('avery@example.com')
-            ->assertSee('name="_method" value="DELETE"', false)
-            ->assertSee('name="_token"', false);
+            ->assertSee('<tbody id="student-table-body"></tbody>', false)
+            ->assertDontSee('avery@example.com');
+        $this->getJson('/students/data?page=1')
+            ->assertOk()
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 1)
+            ->assertJsonPath('students.0.email', 'avery@example.com');
         $this->get("/students/{$student->id}")->assertOk()->assertSee('Main Street')->assertSee('02 Jan 2000')->assertSee('Age:');
         $this->get("/students/{$student->id}/edit")->assertOk()->assertSee('name="_method" value="PUT"', false);
 
@@ -94,6 +97,10 @@ class StudentCourseCrudTest extends TestCase
         $course = Course::firstOrFail();
         $this->assertDatabaseHas('courses', ['name' => 'Web Development', 'is_active' => true]);
         $this->get('/courses')->assertSee('Web Development')->assertSee('Active');
+        $this->getJson('/courses/search?search=Development')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.name', 'Web Development');
         $this->get("/courses/{$course->id}")->assertOk()->assertSee('An introductory course.');
         $this->get("/courses/{$course->id}/edit")->assertOk()->assertSee('name="_method" value="PUT"', false);
 
@@ -120,5 +127,62 @@ class StudentCourseCrudTest extends TestCase
             ->assertRedirect('/courses')
             ->assertSessionHas('success', 'Course deleted successfully!');
         $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+    }
+
+    public function test_course_search_respects_user_and_admin_access(): void
+    {
+        $user = User::factory()->create();
+        $anotherUser = User::factory()->create();
+        $user->courses()->create([
+            'name' => 'Laravel Basics',
+            'duration' => 8,
+            'fee' => 450,
+            'difficulty' => 'Easy',
+            'is_active' => true,
+        ]);
+        $anotherUser->courses()->create([
+            'name' => 'Laravel Advanced',
+            'duration' => 10,
+            'fee' => 500,
+            'difficulty' => 'Hard',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/courses/search?search=Laravel')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.name', 'Laravel Basics');
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->getJson('/courses/search?search=Laravel')
+            ->assertOk()
+            ->assertJsonCount(2);
+    }
+
+    public function test_student_data_search_is_paginated(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (range(1, 11) as $number) {
+            Student::create([
+                'name' => "Learner {$number}",
+                'email' => "learner{$number}@example.com",
+                'phone' => '555-01'.str_pad((string) $number, 2, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        $this->getJson('/students/data?page=1')
+            ->assertOk()
+            ->assertJsonCount(10, 'students')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 2);
+
+        $this->getJson('/students/data?search=Learner%2011&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('students.0.name', 'Learner 11')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 1);
     }
 }
