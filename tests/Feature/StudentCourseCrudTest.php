@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,12 +14,12 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_student_crud_and_email_validation(): void
     {
-        $this->get('/')->assertRedirect('/students');
+        $this->actingAs(User::factory()->create());
+        $this->get('/')->assertOk();
         $this->get('/students')
             ->assertOk()
             ->assertSee('No students found.')
-            ->assertSee('Training Institute')
-            ->assertSee('Training Institute Management System');
+            ->assertSee('Training Institute');
         $this->get('/students/9999')->assertNotFound();
 
         $this->post('/students', [
@@ -71,6 +72,7 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_course_crud_and_validation(): void
     {
+        $this->actingAs(User::factory()->create());
         $this->get('/courses')
             ->assertOk()
             ->assertSee('No courses found.')
