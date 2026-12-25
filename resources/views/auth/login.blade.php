@@ -3,20 +3,23 @@
 @section('title', 'Login')
 
 @section('content')
-    <h1>Login</h1>
+    <section class="mx-auto w-full max-w-md rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
+    <h1 class="mb-6 text-2xl font-bold tracking-tight">Login</h1>
     <form action="{{ route('login.store') }}" method="POST">
         @csrf
-        <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
+        <div class="mb-5">
+            <label for="email" class="mb-1.5 block text-sm font-medium text-gray-700">Email</label>
+            <input class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
         </div>
-        <div class="field">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" required autocomplete="current-password">
+        <div class="mb-5">
+            <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700">Password</label>
+            <input class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" id="password" name="password" type="password" required autocomplete="current-password">
         </div>
-        <div class="field">
-            <label><input type="checkbox" name="remember" value="1"> Remember me</label>
+        <div class="mb-5">
+            <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="remember" value="1"> Remember me</label>
         </div>
-        <button class="button" type="submit">Login</button>
+        <button class="w-full cursor-pointer rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" type="submit">Login</button>
     </form>
+    <p class="mt-5 text-center text-sm text-gray-600">Need an account? <a class="font-medium text-blue-700 hover:text-blue-900" href="{{ route('register') }}">Register</a></p>
+    </section>
 @endsection
